@@ -1,0 +1,6 @@
+.env
+node_modules/
+terraform/.terraform/
+terraform/*.tfstate*
+terraform/terraform.tfvars
+terraform/.terraform.lock.hcl

@@ -1,0 +1,48 @@
+{
+  "uid": "users-service-monitoring",
+  "title": "Users Service - Monitoring",
+  "schemaVersion": 39,
+  "time": { "from": "now-15m", "to": "now" },
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Requetes par seconde",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "sum(rate(http_request_duration_seconds_count{job=\"users-service\"}[1m]))", "legendFormat": "req/s" } ]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "Latence moyenne",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "sum(rate(http_request_duration_seconds_sum{job=\"users-service\"}[1m])) / sum(rate(http_request_duration_seconds_count{job=\"users-service\"}[1m]))", "legendFormat": "latence moyenne" } ]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Taux d'erreurs HTTP (4xx/5xx)",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percent" }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "100 * sum(rate(http_request_duration_seconds_count{job=\"users-service\",status_code=~\"4..|5..\"}[1m])) / sum(rate(http_request_duration_seconds_count{job=\"users-service\"}[1m]))", "legendFormat": "% erreurs" } ]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Disponibilite du service",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [ { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } } ],
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "green", "value": 1 } ] }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none" },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "min(up{job=\"users-service\"})" } ]
+    }
+  ]
+}
