@@ -1,0 +1,13 @@
+# Module 6 — Tableau de sécurisation
+
+| # | Vulnérabilité | Correction | Preuve de test |
+|---|---|---|---|
+| 1 | Mots de passe écrits en clair dans `docker-compose.yml` et publiés dans le dépôt | Tous les secrets sont dans `.env`, lu par Docker Compose (`${VAR}`). `.env` est exclu par `.gitignore` ; seul `.env.example`, avec des valeurs `changeme`, est rendu | `.gitignore` contient `.env` ; `.env.example` est présent |
+| 2 | Les microservices utilisent le compte administrateur PostgreSQL : une injection ou un bug pourrait supprimer des tables | Compte `app_user` créé par `03-app-user.sh` : SELECT/INSERT/UPDATE/DELETE sur les tables de l'application, USAGE sur les séquences, `REVOKE CREATE`, et il n'est pas propriétaire des tables. Les microservices utilisent ce compte | `CREATE TABLE` → *permission denied for schema public* ; `DROP TABLE users` → *must be owner of table users* ; `SELECT` → OK |
+| 3 | Données invalides acceptées (email mal formé, nom vide ou trop long, mauvais type) | Validation stricte : format de l'email (regex), longueurs (nom de 2 à 100 caractères, email ≤ 255), types (chaîne, nombre, entier positif). Réponse **400** avec la liste des erreurs (`details`) | `pas-un-email` → 400 ; `"name":123` → 400 ; `"price":"cher"` → 400 ; `/users/abc` → 400 |
+| 4 | Injection SQL | Requêtes **paramétrées** (`$1`, `$2`) partout, aucune concaténation | Code des services |
+| 5 | Aucune traçabilité des accès | Middleware de logs de sécurité au format JSON : horodatage, IP réelle du client (`trust proxy` derrière NGINX), méthode, route, code de retour, instance. Le corps des requêtes et les mots de passe ne sont **jamais** journalisés | `docker compose logs users-service` |
+| 6 | Déni de service / force brute (requêtes illimitées) | Rate limiter **NGINX** (`limit_req`) : 100 requêtes par minute et par IP, réponse **429**. Il est placé dans la gateway pour être commun aux 3 instances | 150 requêtes → 101 × 200 et 49 × 429 |
+| 7 | CORS ouvert (`*`) : n'importe quel site peut appeler l'API depuis le navigateur d'un utilisateur | CORS restrictif : liste explicite `ALLOWED_ORIGINS` (dans `.env`), méthodes GET/POST/DELETE, en-tête Content-Type seulement | `Origin: http://localhost:4200` → `Access-Control-Allow-Origin` présent ; `Origin: http://site-pirate.com` → aucun en-tête, donc bloqué par le navigateur |
+| 8 | Services internes exposés sur la machine hôte | Seules la gateway (8080) et Grafana (3001) sont publiées. PostgreSQL, Redis, Prometheus et les microservices ne sont joignables que par le réseau interne de Docker | `curl http://localhost:3000/users` → connexion refusée |
+| 9 | Conteneurs exécutés en root | `USER node` dans les Dockerfiles | Dockerfiles |
